@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_self">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FoodSaver - Donasi Makanan Berlebih</title>
+  <meta name="description" content="FoodSaver adalah sistem donasi makanan berlebih berbasis web yang menghubungkan Donatur dan Penerima Donasi.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --primary: #4CAF50;
+      --accent: #FF9800;
+      --bg: #F8F5EF;
+      --white: #ffffff;
+      --dark: #333;
+      --gray: #6c757d;
+    }
+    body { font-family: 'Poppins', sans-serif; background-color: var(--bg); color: var(--dark); }
+    .bg-primary-custom { background-color: var(--primary); }
+    .bg-accent-custom { background-color: var(--accent); }
+    .text-primary-custom { color: var(--primary); }
+    .text-accent-custom { color: var(--accent); }
+    .btn-primary-custom { background-color: var(--primary); border-color: var(--primary); color: white; }
+    .btn-primary-custom:hover { background-color: #43a047; border-color: #43a047; }
+    .btn-accent-custom { background-color: var(--accent); border-color: var(--accent); color: white; }
+    .btn-accent-custom:hover { background-color: #e68a00; border-color: #e68a00; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    .navbar { background-color: var(--white); box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+    .nav-link { font-weight: 500; }
+    .food-img { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; }
+    .status-badge { font-size: 0.75rem; padding: 0.3rem 0.7rem; border-radius: 20px; }
+    .status-menunggu { background-color: #fff3cd; color: #856404; }
+    .status-proses { background-color: #cce5ff; color: #004085; }
+    .status-selesai { background-color: #d4edda; color: #155724; }
+    .footer { background-color: var(--dark); color: #ccc; padding: 2rem 0; }
+    .footer a { color: #ccc; }
+    .footer a:hover { color: white; }
+    .form-label { font-weight: 500; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .distance-badge { background: var(--bg); color: var(--dark); font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 12px; }
+    .stat-card { border-left: 4px solid var(--primary); }
+    .spinner-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.6); display: none; align-items: center; justify-content: center; z-index: 2000; }
+  </style>
+</head>
+<body>
+  <div class="spinner-overlay" id="spinner">
+    <div class="spinner-border text-success" role="status"></div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="#" data-page="login" id="brand-link">
+        <i class="fas fa-utensils text-primary-custom"></i> FoodSaver
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item" id="nav-login"><a class="nav-link" href="#" data-page="login">Masuk</a></li>
+          <li class="nav-item" id="nav-register"><a class="nav-link" href="#" data-page="register">Daftar</a></li>
+          <li class="nav-item d-none" id="nav-dashboard"><a class="nav-link" href="#" data-page="dashboard">Dashboard</a></li>
+          <li class="nav-item d-none" id="nav-logout"><a class="nav-link text-danger" href="#" id="logout-btn">Keluar</a></li>
+          <li class="nav-item d-none" id="nav-user">
+            <span class="nav-link"><i class="fas fa-user-circle"></i> <span id="username-display"></span></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-4 mb-5">
+    <!-- Login -->
+    <div class="page active" id="page-login">
+      <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+          <div class="card p-4">
+            <h2 class="fw-bold text-center text-primary-custom">Masuk</h2>
+            <p class="text-center text-muted">Selamat datang kembali di FoodSaver</p>
+            <p class="text-center small text-muted">Demo: donatur@test.com / penerima@test.com — sandi: 123456</p>
+            <form id="login-form">
+              <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" id="login-email" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Kata Sandi</label>
+                <input type="password" class="form-control" id="login-password" required>
+              </div>
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="login-remember">
+                <label class="form-check-label" for="login-remember">Ingat saya selama 30 hari</label>
+              </div>
+              <div id="login-alert"></div>
+              <button type="submit" class="btn btn-primary-custom w-100">Masuk</button>
+            </form>
+            <p class="mt-3 text-center">Belum punya akun? <a href="#" data-page="register" class="text-accent-custom">Daftar di sini</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Register -->
+    <div class="page" id="page-register">
+      <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+          <div class="card p-4">
+            <h2 class="fw-bold text-center text-primary-custom">Daftar Akun</h2>
+            <p class="text-center text-muted">Bergabung dengan FoodSaver dan bantu kurangi makanan terbuang</p>
+            <form id="register-form">
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Nama Lengkap</label>
+                  <input type="text" class="form-control" id="reg-nama" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Email</label>
+                  <input type="email" class="form-control" id="reg-email" required>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Kata Sandi</label>
+                  <input type="password" class="form-control" id="reg-password" minlength="6" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Konfirmasi Sandi</label>
+                  <input type="password" class="form-control" id="reg-confirm" required>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Saya mendaftar sebagai</label>
+                <select class="form-select" id="reg-role" required>
+                  <option value="">Pilih peran...</option>
+                  <option value="donatur">Donatur (Restoran, Hotel, dll.)</option>
+                  <option value="penerima">Penerima (Panti, Komunitas, Individu)</option>
+                </select>
+              </div>
+              <div id="donatur-fields" class="d-none">
+                <hr>
+                <h5 class="fw-semibold">Data Usaha</h5>
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label">Nama Usaha</label>
+                    <input type="text" class="form-control" id="reg-usaha-nama">
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label">Jenis Usaha</label>
+                    <select class="form-select" id="reg-usaha-jenis">
+                      <option value="">Pilih jenis</option>
+                      <option value="restoran">Restoran</option>
+                      <option value="hotel">Hotel</option>
+                      <option value="toko">Toko Makanan</option>
+                      <option value="umkm">UMKM Kuliner</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Alamat Usaha</label>
+                  <textarea class="form-control" id="reg-usaha-alamat" rows="2"></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Nomor Telepon</label>
+                  <input type="tel" class="form-control" id="reg-usaha-tel">
+                </div>
+              </div>
+              <div id="register-alert"></div>
+              <button type="submit" class="btn btn-primary-custom w-100">Daftar</button>
+            </form>
+            <p class="mt-3 text-center">Sudah punya akun? <a href="#" data-page="login" class="text-accent-custom">Masuk</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="page" id="page-dashboard"><div id="dashboard-content"></div></div>
+
+    <!-- Tambah Donasi -->
+    <div class="page" id="page-tambah-donasi">
+      <div class="row justify-content-center">
+        <div class="col-md-8">
+          <div class="card p-4">
+            <h3 class="fw-bold text-primary-custom"><i class="fas fa-plus-circle"></i> Tambah Donasi</h3>
+            <form id="tambah-donasi-form">
+              <div class="mb-3">
+                <label class="form-label">Nama Makanan</label>
+                <input type="text" class="form-control" id="donasi-nama" required>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Jumlah Porsi</label>
+                  <input type="number" class="form-control" id="donasi-porsi" min="1" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Waktu Pengambilan</label>
+                  <input type="datetime-local" class="form-control" id="donasi-waktu" required>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Alamat Pengambilan</label>
+                <textarea class="form-control" id="donasi-alamat" rows="2" required></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Foto Makanan</label>
+                <input type="file" class="form-control" id="donasi-foto" accept="image/*">
+              </div>
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="donasi-layak" required>
+                <label class="form-check-label" for="donasi-layak">Saya menyatakan bahwa makanan ini masih layak dikonsumsi.</label>
+              </div>
+              <div id="donasi-alert"></div>
+              <button type="submit" class="btn btn-primary-custom">Publikasikan Donasi</button>
+              <a href="#" data-page="dashboard" class="btn btn-outline-secondary ms-2">Batal</a>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-klaim-masuk"><div id="klaim-masuk-content"></div></div>
+    <div class="page" id="page-riwayat-donasi"><div id="riwayat-donasi-content"></div></div>
+    <div class="page" id="page-riwayat-klaim"><div id="riwayat-klaim-content"></div></div>
+  </div>
+
+  <footer class="footer mt-5">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <h5 class="fw-bold"><i class="fas fa-utensils text-primary-custom"></i> FoodSaver</h5>
+          <p class="small">Mengurangi limbah makanan dengan menghubungkan kelebihan makanan kepada yang membutuhkan.</p>
+        </div>
+        <div class="col-md-4 mb-3">
+          <h6>Navigasi</h6>
+          <ul class="list-unstyled">
+            <li><a href="#" data-page="login" class="text-decoration-none">Masuk</a></li>
+            <li><a href="#" data-page="register" class="text-decoration-none">Daftar</a></li>
+          </ul>
+        </div>
+        <div class="col-md-4 mb-3">
+          <h6>Kontak</h6>
+          <p class="small mb-1"><i class="fas fa-envelope me-2"></i>info@foodsaver.id</p>
+          <p class="small"><i class="fas fa-phone me-2"></i>+62 812 3456 7890</p>
+        </div>
+      </div>
+      <hr class="border-secondary">
+      <p class="text-center small mb-0">&copy; 2025 FoodSaver. Dibuat dengan &hearts; untuk mengurangi sampah makanan.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ================= STATE =================
+    let currentUser = null;
+
+    function showSpinner(show) { document.getElementById('spinner').style.display = show ? 'flex' : 'none'; }
+
+    // Tampilkan notifikasi Bootstrap inline (menggantikan alert() browser) — bagian Error Handling
+    function showAlert(elId, message, type = 'danger') {
+      const el = document.getElementById(elId);
+      if (!el) { alert(message); return; }
+      el.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show py-2 mb-3" role="alert">
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>`;
+    }
+
+    function clearAlert(elId) {
+      const el = document.getElementById(elId);
+      if (el) el.innerHTML = '';
+    }
+
+    // Wrapper fetch ke backend PHP
+    async function api(url, options = {}) {
+      showSpinner(true);
+      try {
+        const res = await fetch(url, { credentials: 'same-origin', ...options });
+        const data = await res.json();
+        return data;
+      } catch (err) {
+        alert('Terjadi kesalahan jaringan/server.');
+        throw err;
+      } finally {
+        showSpinner(false);
+      }
+    }
+
+    // ================= NAVIGASI =================
+    async function navigate(page, params) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById(`page-${page}`);
+      if (!target) { document.getElementById('page-login').classList.add('active'); return; }
+      target.classList.add('active');
+
+      if (page === 'dashboard') await renderDashboard();
+      else if (page === 'klaim-masuk' && params && params.donasiId) await renderKlaimMasuk(params.donasiId);
+      else if (page === 'riwayat-donasi') await renderRiwayatDonasi();
+      else if (page === 'riwayat-klaim') await renderRiwayatKlaim();
+
+      updateNavbar();
+    }
+
+    function updateNavbar() {
+      const isLoggedIn = currentUser !== null;
+      document.getElementById('nav-login').classList.toggle('d-none', isLoggedIn);
+      document.getElementById('nav-register').classList.toggle('d-none', isLoggedIn);
+      document.getElementById('nav-dashboard').classList.toggle('d-none', !isLoggedIn);
+      document.getElementById('nav-logout').classList.toggle('d-none', !isLoggedIn);
+      document.getElementById('nav-user').classList.toggle('d-none', !isLoggedIn);
+      if (isLoggedIn) document.getElementById('username-display').textContent = currentUser.nama;
+    }
+
+    // ================= RENDER: DASHBOARD =================
+    async function renderDashboard() {
+      if (!currentUser) { navigate('login'); return; }
+      const el = document.getElementById('dashboard-content');
+
+      if (currentUser.role === 'donatur') {
+        const [statsRes, listRes] = await Promise.all([
+          api('donations.php?action=stats'),
+          api('donations.php?action=list_mine')
+        ]);
+        const s = statsRes.data;
+        const items = listRes.data;
+        el.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fw-bold">Halo, ${currentUser.nama}!</h2>
+            <a href="#" data-page="tambah-donasi" class="btn btn-primary-custom"><i class="fas fa-plus"></i> Tambah Donasi</a>
+          </div>
+          <div class="row mb-4">
+            <div class="col-6 col-md-3 mb-2"><div class="card p-3 stat-card"><h6 class="text-muted">Total Donasi</h6><h3 class="fw-bold text-primary-custom">${s.total}</h3></div></div>
+            <div class="col-6 col-md-3 mb-2"><div class="card p-3 stat-card"><h6 class="text-muted">Menunggu Klaim</h6><h3 class="fw-bold text-accent-custom">${s['Menunggu Klaim']}</h3></div></div>
+            <div class="col-6 col-md-3 mb-2"><div class="card p-3 stat-card"><h6 class="text-muted">Dalam Proses</h6><h3 class="fw-bold text-info">${s['Dalam Proses']}</h3></div></div>
+            <div class="col-6 col-md-3 mb-2"><div class="card p-3 stat-card"><h6 class="text-muted">Selesai</h6><h3 class="fw-bold text-success">${s['Selesai']}</h3></div></div>
+          </div>
+          <h4 class="fw-semibold mb-3">Donasi Saya</h4>
+          <div class="row">${renderDonasiDonatur(items)}</div>
+          <div class="mt-3"><a href="#" data-page="riwayat-donasi" class="text-primary-custom">Lihat Riwayat Donasi <i class="fas fa-arrow-right"></i></a></div>
+        `;
+      } else {
+        const searchValue = document.getElementById('pencarian-donasi')?.value || '';
+        const listRes = await api('donations.php?action=list&q=' + encodeURIComponent(searchValue));
+        el.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fw-bold">Halo, ${currentUser.nama}!</h2>
+          </div>
+          <div class="mb-3">
+            <input type="text" class="form-control" id="pencarian-donasi" placeholder="Cari nama makanan atau donatur..." value="${searchValue}">
+          </div>
+          <h4 class="fw-semibold mb-3">Donasi Tersedia</h4>
+          <div class="row" id="donasi-penerima-grid">${renderDonasiPenerima(listRes.data)}</div>
+          <div class="mt-3"><a href="#" data-page="riwayat-klaim" class="text-primary-custom">Lihat Riwayat Klaim <i class="fas fa-arrow-right"></i></a></div>
+        `;
+        let debounce;
+        document.getElementById('pencarian-donasi')?.addEventListener('input', () => {
+          clearTimeout(debounce);
+          debounce = setTimeout(renderDashboard, 350);
+        });
+      }
+    }
+
+    function statusClassOf(status) {
+      return status === 'Menunggu Klaim' ? 'status-menunggu' : (status === 'Dalam Proses' ? 'status-proses' : 'status-selesai');
+    }
+
+    function renderDonasiDonatur(items) {
+      if (!items.length) return '<p class="text-muted">Belum ada donasi. Tambahkan donasi pertama Anda!</p>';
+      return items.map(item => `
+        <div class="col-md-6 col-lg-4 mb-4">
+          <div class="card h-100 p-3">
+            <img src="${item.foto || 'https://picsum.photos/400/250?random=' + item.id}" alt="${item.nama_makanan}" class="food-img mb-3" loading="lazy">
+            <h5 class="fw-semibold">${item.nama_makanan}</h5>
+            <p><i class="fas fa-utensils text-accent-custom"></i> ${item.jumlah_porsi} porsi</p>
+            <p><i class="fas fa-clock text-primary-custom"></i> ${item.waktu_pengambilan}</p>
+            <p><span class="status-badge ${statusClassOf(item.status)}">${item.status}</span></p>
+            <a href="#" class="btn btn-outline-primary btn-sm mt-2" data-page="klaim-masuk" data-donasi-id="${item.id}">Lihat Klaim</a>
+            ${item.status === 'Menunggu Klaim' ? `<button class="btn btn-outline-danger btn-sm mt-2 delete-donasi-btn" data-donasi-id="${item.id}"><i class="fas fa-trash"></i> Hapus</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDonasiPenerima(items) {
+      if (!items.length) return '<p class="text-muted">Belum ada donasi tersedia saat ini.</p>';
+      return items.map(item => {
+        const claimBtn = item.status === 'Menunggu Klaim' && !item.sudah_diklaim
+          ? `<button class="btn btn-accent-custom btn-sm mt-2 claim-btn" data-donasi-id="${item.id}">Klaim Donasi</button>`
+          : (item.sudah_diklaim ? '<span class="badge bg-secondary mt-2">Sudah Diklaim</span>' : '');
+        return `
+          <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 p-3">
+              <img src="${item.foto || 'https://picsum.photos/400/250?random=' + item.id}" alt="${item.nama_makanan}" class="food-img mb-3" loading="lazy">
+              <h5 class="fw-semibold">${item.nama_makanan}</h5>
+              <p class="mb-1"><i class="fas fa-utensils text-accent-custom"></i> ${item.jumlah_porsi} porsi</p>
+              <p class="mb-1"><i class="fas fa-map-marker-alt text-danger"></i> ${item.alamat_pengambilan}</p>
+              <p class="mb-1"><i class="fas fa-clock text-primary-custom"></i> ${item.waktu_pengambilan}</p>
+              <p class="mb-1"><span class="distance-badge"><i class="fas fa-location-arrow"></i> ~${item.jarak || '2.5'} km</span></p>
+              <p class="mb-2"><span class="status-badge ${statusClassOf(item.status)}">${item.status}</span></p>
+              ${claimBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ================= RENDER: KLAIM MASUK =================
+    async function renderKlaimMasuk(donasiId) {
+      const el = document.getElementById('klaim-masuk-content');
+      const [donasiRes, klaimRes] = await Promise.all([
+        api('donations.php?action=get&id=' + donasiId),
+        api('claims.php?action=list&donasi_id=' + donasiId)
+      ]);
+      if (!donasiRes.success) { el.innerHTML = `<p class="text-danger">${donasiRes.message}</p>`; return; }
+      const donasi = donasiRes.data;
+      const daftarKlaim = klaimRes.data || [];
+
+      let html = `
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="fw-bold">Klaim untuk: ${donasi.nama_makanan}</h3>
+          <a href="#" data-page="dashboard" class="btn btn-outline-secondary">Kembali</a>
+        </div>
+        <p>Status donasi: <span class="status-badge ${statusClassOf(donasi.status)}">${donasi.status}</span></p>
+      `;
+      if (!daftarKlaim.length) {
+        html += '<p class="text-muted">Belum ada klaim untuk donasi ini.</p>';
+      } else {
+        html += '<div class="list-group">' + daftarKlaim.map(k => `
+          <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <strong>${k.nama_penerima}</strong><br>
+              <small class="text-muted">Diajukan: ${k.tanggal_klaim}</small>
+            </div>
+            <div>
+              ${k.status === 'menunggu' ? `
+                <button class="btn btn-success btn-sm accept-claim me-1" data-claim-id="${k.id}"><i class="fas fa-check"></i> Terima</button>
+                <button class="btn btn-danger btn-sm reject-claim" data-claim-id="${k.id}"><i class="fas fa-times"></i> Tolak</button>
+              ` : `<span class="badge ${k.status === 'diterima' ? 'bg-success' : 'bg-danger'}">${k.status === 'diterima' ? 'Diterima' : 'Ditolak'}</span>`}
+            </div>
+          </div>
+        `).join('') + '</div>';
+      }
+      el.innerHTML = html;
+      el.dataset.donasiId = donasiId;
+    }
+
+    // ================= RENDER: RIWAYAT DONASI =================
+    async function renderRiwayatDonasi() {
+      const el = document.getElementById('riwayat-donasi-content');
+      const res = await api('donations.php?action=list_mine');
+      const items = res.data || [];
+      let html = `
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="fw-bold">Riwayat Donasi</h3>
+          <a href="#" data-page="dashboard" class="btn btn-outline-secondary">Kembali</a>
+        </div>
+      `;
+      html += !items.length ? '<p class="text-muted">Belum ada donasi.</p>' : `<div class="row">${items.map(d => `
+        <div class="col-md-6 col-lg-4 mb-4">
+          <div class="card p-3">
+            <img src="${d.foto || 'https://picsum.photos/400/250?random=' + d.id}" class="food-img mb-3" loading="lazy">
+            <h5>${d.nama_makanan}</h5>
+            <p>${d.jumlah_porsi} porsi • ${d.waktu_pengambilan}</p>
+            <span class="status-badge ${statusClassOf(d.status)}">${d.status}</span>
+          </div>
+        </div>
+      `).join('')}</div>`;
+      el.innerHTML = html;
+    }
+
+    // ================= RENDER: RIWAYAT KLAIM =================
+    async function renderRiwayatKlaim() {
+      const el = document.getElementById('riwayat-klaim-content');
+      const res = await api('claims.php?action=my');
+      const items = res.data || [];
+      let html = `
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="fw-bold">Riwayat Klaim</h3>
+          <a href="#" data-page="dashboard" class="btn btn-outline-secondary">Kembali</a>
+        </div>
+      `;
+      if (!items.length) {
+        html += '<p class="text-muted">Belum ada klaim.</p>';
+      } else {
+        html += '<div class="list-group">' + items.map(c => {
+          let badge = c.status === 'menunggu' ? '<span class="badge bg-warning text-dark">Menunggu</span>'
+                    : c.status === 'diterima' ? '<span class="badge bg-success">Diterima</span>'
+                    : '<span class="badge bg-danger">Ditolak</span>';
+          return `
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>${c.nama_makanan}</strong><br>
+                <small class="text-muted">Status donasi: ${c.status_donasi} • Diajukan: ${c.tanggal_klaim}</small>
+              </div>
+              ${badge}
+            </div>
+          `;
+        }).join('') + '</div>';
+      }
+      el.innerHTML = html;
+    }
+
+    // ================= EVENT DELEGATION =================
+    document.addEventListener('click', async function (e) {
+      const link = e.target.closest('a[data-page]');
+      if (link) {
+        e.preventDefault();
+        const page = link.dataset.page;
+        const donasiId = link.dataset.donasiId ? parseInt(link.dataset.donasiId) : null;
+        navigate(page, donasiId ? { donasiId } : undefined);
+        return;
+      }
+
+      const claimBtn = e.target.closest('.claim-btn');
+      if (claimBtn) {
+        e.preventDefault();
+        const donasiId = claimBtn.dataset.donasiId;
+        const fd = new FormData();
+        fd.append('action', 'create');
+        fd.append('donasi_id', donasiId);
+        const res = await api('claims.php', { method: 'POST', body: fd });
+        alert(res.message);
+        if (res.success) navigate('dashboard');
+        return;
+      }
+
+      const acceptBtn = e.target.closest('.accept-claim');
+      if (acceptBtn) {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('action', 'accept');
+        fd.append('id', acceptBtn.dataset.claimId);
+        await api('claims.php', { method: 'POST', body: fd });
+        const donasiId = document.getElementById('klaim-masuk-content').dataset.donasiId;
+        renderKlaimMasuk(donasiId);
+        return;
+      }
+
+      const rejectBtn = e.target.closest('.reject-claim');
+      if (rejectBtn) {
+        e.preventDefault();
+        const fd = new FormData();
+        fd.append('action', 'reject');
+        fd.append('id', rejectBtn.dataset.claimId);
+        await api('claims.php', { method: 'POST', body: fd });
+        const donasiId = document.getElementById('klaim-masuk-content').dataset.donasiId;
+        renderKlaimMasuk(donasiId);
+        return;
+      }
+
+      const deleteBtn = e.target.closest('.delete-donasi-btn');
+      if (deleteBtn) {
+        e.preventDefault();
+        if (!confirm('Yakin ingin menghapus donasi ini? Tindakan ini tidak dapat dibatalkan.')) return;
+        const fd = new FormData();
+        fd.append('action', 'delete');
+        fd.append('id', deleteBtn.dataset.donasiId);
+        const res = await api('donations.php', { method: 'POST', body: fd });
+        if (!res.success) { alert(res.message); return; }
+        navigate('dashboard');
+        return;
+      }
+
+      if (e.target.closest('#logout-btn')) {
+        e.preventDefault();
+        await api('auth.php?action=logout');
+        currentUser = null;
+        updateNavbar();
+        navigate('login');
+        return;
+      }
+    });
+
+    // ================= FORM HANDLING =================
+    document.getElementById('login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      clearAlert('login-alert');
+      const fd = new FormData();
+      fd.append('action', 'login');
+      fd.append('email', document.getElementById('login-email').value.trim());
+      fd.append('password', document.getElementById('login-password').value);
+      fd.append('remember', document.getElementById('login-remember').checked ? '1' : '0');
+      const res = await api('auth.php', { method: 'POST', body: fd });
+      if (!res.success) { showAlert('login-alert', res.message); return; }
+      currentUser = res.user;
+      updateNavbar();
+      navigate('dashboard');
+    });
+
+    document.getElementById('reg-role').addEventListener('change', function () {
+      const role = this.value;
+      document.getElementById('donatur-fields').classList.toggle('d-none', role !== 'donatur');
+      ['reg-usaha-nama', 'reg-usaha-jenis', 'reg-usaha-alamat', 'reg-usaha-tel'].forEach(id => {
+        document.getElementById(id).required = (role === 'donatur');
+      });
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      clearAlert('register-alert');
+      const fd = new FormData();
+      fd.append('action', 'register');
+      fd.append('nama', document.getElementById('reg-nama').value.trim());
+      fd.append('email', document.getElementById('reg-email').value.trim());
+      fd.append('password', document.getElementById('reg-password').value);
+      fd.append('confirm', document.getElementById('reg-confirm').value);
+      const role = document.getElementById('reg-role').value;
+      fd.append('role', role);
+      if (role === 'donatur') {
+        fd.append('usaha_nama', document.getElementById('reg-usaha-nama').value.trim());
+        fd.append('usaha_jenis', document.getElementById('reg-usaha-jenis').value);
+        fd.append('usaha_alamat', document.getElementById('reg-usaha-alamat').value.trim());
+        fd.append('usaha_telp', document.getElementById('reg-usaha-tel').value.trim());
+      }
+      const res = await api('auth.php', { method: 'POST', body: fd });
+      if (!res.success) { showAlert('register-alert', res.message); return; }
+      showAlert('register-alert', res.message, 'success');
+      setTimeout(() => navigate('login'), 900);
+    });
+
+    document.getElementById('tambah-donasi-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      clearAlert('donasi-alert');
+      const fd = new FormData();
+      fd.append('action', 'create');
+      fd.append('nama_makanan', document.getElementById('donasi-nama').value.trim());
+      fd.append('jumlah_porsi', document.getElementById('donasi-porsi').value);
+      fd.append('waktu_pengambilan', document.getElementById('donasi-waktu').value);
+      fd.append('alamat_pengambilan', document.getElementById('donasi-alamat').value.trim());
+      const fotoInput = document.getElementById('donasi-foto');
+      if (fotoInput.files[0]) fd.append('foto', fotoInput.files[0]);
+      const res = await api('donations.php', { method: 'POST', body: fd });
+      if (!res.success) { showAlert('donasi-alert', res.message); return; }
+      e.target.reset();
+      navigate('dashboard');
+    });
+
+    // ================= INISIALISASI =================
+    (async function init() {
+      const res = await api('auth.php?action=me');
+      currentUser = res.user;
+      updateNavbar();
+      navigate(currentUser ? 'dashboard' : 'login');
+    })();
+  </script>
+</body>
+</html>
